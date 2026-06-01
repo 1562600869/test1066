@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>手工蜡烛工作室管理系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { text-align: center; color: #333; margin-bottom: 30px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab { padding: 10px 20px; background: #ddd; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; }
+        .tab.active { background: #667eea; color: white; }
+        .tab-content { display: none; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .tab-content.active { display: block; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 500; color: #555; }
+        input, select { width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; }
+        button { padding: 8px 16px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; }
+        button:hover { background: #5568d3; }
+        button.danger { background: #e74c3c; }
+        button.success { background: #27ae60; }
+        button.secondary { background: #95a5a6; }
+        .fragrance-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: flex-end; }
+        .fragrance-row > div { flex: 1; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; font-weight: 600; }
+        tr:hover { background: #f8f9fa; }
+        .badge { padding: 3px 8px; border-radius: 12px; font-size: 12px; }
+        .badge.active { background: #d4edda; color: #155724; }
+        .badge.inactive { background: #f8d7da; color: #721c24; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .card { background: #f8f9fa; padding: 15px; border-radius: 8px; }
+        .card h3 { margin-bottom: 10px; color: #667eea; }
+        .card .value { font-size: 24px; font-weight: bold; }
+        .card .label { color: #666; font-size: 14px; }
+        .materials-list { background: #f8f9fa; padding: 10px; border-radius: 5px; margin-top: 5px; }
+        .materials-list div { margin: 3px 0; }
+        .section-title { font-size: 18px; margin: 20px 0 10px; color: #333; border-bottom: 2px solid #667eea; padding-bottom: 5px; }
+        .stats-select { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 15px; }
+        .stats-select select { flex: 1; }
+        .channel-card { display: flex; justify-content: space-between; align-items: center; }
+        .message { padding: 10px 15px; border-radius: 5px; margin-bottom: 15px; display: none; }
+        .message.success { background: #d4edda; color: #155724; display: block; }
+        .message.error { background: #f8d7da; color: #721c24; display: block; }
+        .row { display: flex; gap: 15px; }
+        .row > div { flex: 1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🕯️ 手工蜡烛工作室管理系统</h1>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('formulas')">配方管理</button>
+            <button class="tab" onclick="switchTab('batches')">生产批次</button>
+            <button class="tab" onclick="switchTab('shipments')">出货记录</button>
+            <button class="tab" onclick="switchTab('stats')">数据统计</button>
+        </div>
+
+        <div id="message" class="message"></div>
+
+        <div id="formulas" class="tab-content active">
+            <h2 class="section-title">添加新配方</h2>
+            <div class="form-group">
+                <label>配方名称</label>
+                <input type="text" id="formula-name" placeholder="例如：玫瑰花园">
+            </div>
+            <div class="row">
+                <div class="form-group">
+                    <label>基础蜡用量（克/个）</label>
+                    <input type="number" id="formula-base-wax" step="0.1" placeholder="例如：100">
+                </div>
+                <div class="form-group">
+                    <label>容器类型</label>
+                    <select id="formula-container">
+                        <option value="玻璃杯">玻璃杯</option>
+                        <option value="铁罐">铁罐</option>
+                        <option value="陶瓷">陶瓷</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>香精成分</label>
+                <div id="fragrances-container"></div>
+                <button type="button" class="secondary" onclick="addFragranceRow()">+ 添加香精</button>
+            </div>
+            <button onclick="addFormula()">添加配方</button>
+
+            <h2 class="section-title">配方列表</h2>
+            <table id="formulas-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>名称</th>
+                        <th>基础蜡</th>
+                        <th>容器</th>
+                        <th>香精</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div id="batches" class="tab-content">
+            <h2 class="section-title">创建生产批次</h2>
+            <div class="row">
+                <div class="form-group">
+                    <label>选择配方（仅启用状态）</label>
+                    <select id="batch-formula"></select>
+                </div>
+                <div class="form-group">
+                    <label>生产数量</label>
+                    <input type="number" id="batch-quantity" placeholder="例如：50">
+                </div>
+                <div class="form-group">
+                    <label>生产日期</label>
+                    <input type="date" id="batch-date">
+                </div>
+            </div>
+            <button onclick="addBatch()">创建批次</button>
+
+            <h2 class="section-title">批次列表</h2>
+            <table id="batches-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>配方</th>
+                        <th>数量</th>
+                        <th>生产日期</th>
+                        <th>原料清单</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div id="shipments" class="tab-content">
+            <h2 class="section-title">新增出货记录</h2>
+            <div class="row">
+                <div class="form-group">
+                    <label>选择批次</label>
+                    <select id="shipment-batch" onchange="updateRemaining()"></select>
+                </div>
+                <div class="form-group">
+                    <label>剩余库存</label>
+                    <input type="text" id="shipment-remaining" readonly>
+                </div>
+            </div>
+            <div class="row">
+                <div class="form-group">
+                    <label>出货渠道</label>
+                    <select id="shipment-channel">
+                        <option value="线上">线上</option>
+                        <option value="线下">线下</option>
+                        <option value="批发">批发</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>出货数量</label>
+                    <input type="number" id="shipment-quantity" placeholder="不能超过剩余库存">
+                </div>
+                <div class="form-group">
+                    <label>单价（分）</label>
+                    <input type="number" id="shipment-price" placeholder="例如：5900 = 59元">
+                </div>
+                <div class="form-group">
+                    <label>出货日期</label>
+                    <input type="date" id="shipment-date">
+                </div>
+            </div>
+            <button onclick="addShipment()">添加出货</button>
+
+            <h2 class="section-title">出货记录</h2>
+            <table id="shipments-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>配方</th>
+                        <th>批次</th>
+                        <th>渠道</th>
+                        <th>数量</th>
+                        <th>单价(元)</th>
+                        <th>金额(元)</th>
+                        <th>日期</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div id="stats" class="tab-content">
+            <h2 class="section-title">配方历史批次统计</h2>
+            <div class="stats-select">
+                <select id="stats-formula"></select>
+                <button onclick="loadFormulaStats()">查询</button>
+            </div>
+            <table id="formula-stats-table">
+                <thead>
+                    <tr>
+                        <th>批次ID</th>
+                        <th>生产日期</th>
+                        <th>生产数量</th>
+                        <th>已出货</th>
+                        <th>剩余</th>
+                        <th>累计收入(元)</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+
+            <h2 class="section-title">本月各渠道出货汇总</h2>
+            <div class="grid" id="monthly-summary"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:6273/api';
+
+        function showMessage(text, type = 'success') {
+            const msg = document.getElementById('message');
+            msg.textContent = text;
+            msg.className = 'message ' + type;
+            setTimeout(() => msg.className = 'message', 3000);
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+            
+            if (tabName === 'formulas') loadFormulas();
+            if (tabName === 'batches') { loadActiveFormulas(); loadBatches(); }
+            if (tabName === 'shipments') { loadBatchesForShipment(); loadShipments(); }
+            if (tabName === 'stats') { loadAllFormulas(); loadMonthlySummary(); }
+        }
+
+        function addFragranceRow() {
+            const container = document.getElementById('fragrances-container');
+            const row = document.createElement('div');
+            row.className = 'fragrance-row';
+            row.innerHTML = `
+                <div>
+                    <label>香精名称</label>
+                    <input type="text" class="frag-name" placeholder="例如：玫瑰精油">
+                </div>
+                <div>
+                    <label>用量（克/个）</label>
+                    <input type="number" class="frag-amount" step="0.1" placeholder="例如：5">
+                </div>
+                <button type="button" class="danger" onclick="this.parentElement.remove()">删除</button>
+            `;
+            container.appendChild(row);
+        }
+
+        async function addFormula() {
+            const name = document.getElementById('formula-name').value;
+            const baseWax = parseFloat(document.getElementById('formula-base-wax').value);
+            const container = document.getElementById('formula-container').value;
+            
+            const fragrances = [];
+            document.querySelectorAll('.fragrance-row').forEach(row => {
+                const fname = row.querySelector('.frag-name').value;
+                const famount = parseFloat(row.querySelector('.frag-amount').value);
+                if (fname && famount) {
+                    fragrances.push({ name: fname, amount: famount });
+                }
+            });
+
+            if (!name || !baseWax || fragrances.length === 0) {
+                showMessage('请填写完整信息', 'error');
+                return;
+            }
+
+            const res = await fetch(API_BASE + '/formulas', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, base_wax: baseWax, container_type: container, fragrances })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showMessage('配方添加成功');
+                document.getElementById('formula-name').value = '';
+                document.getElementById('formula-base-wax').value = '';
+                document.getElementById('fragrances-container').innerHTML = '';
+                loadFormulas();
+            }
+        }
+
+        async function loadFormulas() {
+            const res = await fetch(API_BASE + '/formulas');
+            const data = await res.json();
+            const tbody = document.querySelector('#formulas-table tbody');
+            tbody.innerHTML = data.data.map(f => `
+                <tr>
+                    <td>${f.id}</td>
+                    <td>${f.name}</td>
+                    <td>${f.base_wax}g</td>
+                    <td>${f.container_type}</td>
+                    <td>${f.fragrances.map(x => x.name + '(' + x.amount + 'g)').join(', ')}</td>
+                    <td><span class="badge ${f.active ? 'active' : 'inactive'}">${f.active ? '启用' : '停用'}</span></td>
+                    <td>
+                        <button class="${f.active ? 'danger' : 'success'}" onclick="toggleFormula(${f.id}, ${!f.active})">
+                            ${f.active ? '停用' : '启用'}
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function toggleFormula(id, active) {
+            await fetch(API_BASE + '/formulas/status', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ formula_id: id, active })
+            });
+            loadFormulas();
+        }
+
+        async function loadActiveFormulas() {
+            const res = await fetch(API_BASE + '/formulas?active_only=true');
+            const data = await res.json();
+            const select = document.getElementById('batch-formula');
+            select.innerHTML = data.data.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
+        }
+
+        async function addBatch() {
+            const formulaId = parseInt(document.getElementById('batch-formula').value);
+            const quantity = parseInt(document.getElementById('batch-quantity').value);
+            const date = document.getElementById('batch-date').value;
+
+            if (!quantity || !date) {
+                showMessage('请填写完整信息', 'error');
+                return;
+            }
+
+            const res = await fetch(API_BASE + '/batches', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ formula_id: formulaId, quantity, production_date: date })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showMessage('批次创建成功');
+                document.getElementById('batch-quantity').value = '';
+                loadBatches();
+            }
+        }
+
+        async function loadBatches() {
+            const res = await fetch(API_BASE + '/batches');
+            const data = await res.json();
+            const tbody = document.querySelector('#batches-table tbody');
+            tbody.innerHTML = data.data.map(b => `
+                <tr>
+                    <td>${b.id}</td>
+                    <td>${b.formula_name}</td>
+                    <td>${b.quantity}个</td>
+                    <td>${b.production_date}</td>
+                    <td>
+                        <div class="materials-list">
+                            <div>基础蜡: ${b.materials.base_wax.toFixed(1)}g</div>
+                            ${b.materials.fragrances.map(f => `<div>${f.name}: ${f.amount.toFixed(1)}g</div>`).join('')}
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadBatchesForShipment() {
+            const res = await fetch(API_BASE + '/batches');
+            const data = await res.json();
+            const select = document.getElementById('shipment-batch');
+            select.innerHTML = data.data.map(b => `<option value="${b.id}">${b.id} - ${b.formula_name} (${b.production_date})</option>`).join('');
+            if (data.data.length > 0) updateRemaining();
+        }
+
+        async function updateRemaining() {
+            const batchId = document.getElementById('shipment-batch').value;
+            const res = await fetch(API_BASE + '/batches/remaining?batch_id=' + batchId);
+            const data = await res.json();
+            document.getElementById('shipment-remaining').value = data.data.remaining + ' 个';
+        }
+
+        async function addShipment() {
+            const batchId = parseInt(document.getElementById('shipment-batch').value);
+            const channel = document.getElementById('shipment-channel').value;
+            const quantity = parseInt(document.getElementById('shipment-quantity').value);
+            const price = parseInt(document.getElementById('shipment-price').value);
+            const date = document.getElementById('shipment-date').value;
+
+            if (!quantity || !price || !date) {
+                showMessage('请填写完整信息', 'error');
+                return;
+            }
+
+            const res = await fetch(API_BASE + '/shipments', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ batch_id: batchId, channel, quantity, unit_price: price, shipment_date: date })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showMessage('出货记录添加成功');
+                document.getElementById('shipment-quantity').value = '';
+                document.getElementById('shipment-price').value = '';
+                updateRemaining();
+                loadShipments();
+            } else {
+                showMessage(data.error, 'error');
+            }
+        }
+
+        async function loadShipments() {
+            const res = await fetch(API_BASE + '/shipments');
+            const data = await res.json();
+            const tbody = document.querySelector('#shipments-table tbody');
+            tbody.innerHTML = data.data.map(s => `
+                <tr>
+                    <td>${s.id}</td>
+                    <td>${s.formula_name}</td>
+                    <td>${s.batch_id}</td>
+                    <td>${s.channel}</td>
+                    <td>${s.quantity}</td>
+                    <td>${(s.unit_price / 100).toFixed(2)}</td>
+                    <td>${(s.quantity * s.unit_price / 100).toFixed(2)}</td>
+                    <td>${s.shipment_date}</td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadAllFormulas() {
+            const res = await fetch(API_BASE + '/formulas');
+            const data = await res.json();
+            const select = document.getElementById('stats-formula');
+            select.innerHTML = data.data.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
+            if (data.data.length > 0) loadFormulaStats();
+        }
+
+        async function loadFormulaStats() {
+            const formulaId = document.getElementById('stats-formula').value;
+            const res = await fetch(API_BASE + '/formulas/stats?formula_id=' + formulaId);
+            const data = await res.json();
+            const tbody = document.querySelector('#formula-stats-table tbody');
+            tbody.innerHTML = data.data.map(b => `
+                <tr>
+                    <td>${b.batch_id}</td>
+                    <td>${b.production_date}</td>
+                    <td>${b.total_quantity}</td>
+                    <td>${b.shipped_quantity}</td>
+                    <td>${b.remaining_quantity}</td>
+                    <td>${(b.revenue / 100).toFixed(2)}</td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadMonthlySummary() {
+            const now = new Date();
+            const res = await fetch(API_BASE + `/summary/monthly?year=${now.getFullYear()}&month=${now.getMonth() + 1}`);
+            const data = await res.json();
+            const container = document.getElementById('monthly-summary');
+            
+            const totalQty = data.data.reduce((sum, x) => sum + x.total_quantity, 0);
+            const totalRev = data.data.reduce((sum, x) => sum + x.total_revenue, 0);
+            
+            let html = data.data.map(s => `
+                <div class="card">
+                    <h3>${s.channel}</h3>
+                    <div class="value">${s.total_quantity} 个</div>
+                    <div class="label">出货数量</div>
+                    <div class="value" style="margin-top: 10px;">¥${(s.total_revenue / 100).toFixed(2)}</div>
+                    <div class="label">收入</div>
+                </div>
+            `).join('');
+            
+            html += `
+                <div class="card" style="background: #fff3cd;">
+                    <h3>总计</h3>
+                    <div class="value">${totalQty} 个</div>
+                    <div class="label">总出货数量</div>
+                    <div class="value" style="margin-top: 10px;">¥${(totalRev / 100).toFixed(2)}</div>
+                    <div class="label">总收入</div>
+                </div>
+            `;
+            container.innerHTML = html;
+        }
+
+        function init() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('batch-date').value = today;
+            document.getElementById('shipment-date').value = today;
+            addFragranceRow();
+            loadFormulas();
+        }
+
+        init();
+    </script>
+</body>
+</html>
